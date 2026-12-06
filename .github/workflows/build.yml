@@ -1,0 +1,63 @@
+
+name: Nébula - Compilar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+
+      - name: Descomprimir proyecto
+        run: |
+          mkdir -p nebula_project
+          unzip -o Nebula_Fase1_Flutter.zip -d nebula_project
+          echo "Contenido descomprimido:"
+          ls -la nebula_project
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Preparar Android
+        working-directory: nebula_project
+        run: |
+          flutter create . --platforms=android
+
+      - name: Obtener dependencias
+        working-directory: nebula_project
+        run: flutter pub get
+
+      - name: Analizar proyecto
+        working-directory: nebula_project
+        run: flutter analyze
+
+      - name: Compilar APK
+        working-directory: nebula_project
+        run: flutter build apk --debug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nebula-APK
+          path: nebula_project/build/app/outputs/flutter-apk/app-debug.apk
